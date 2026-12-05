@@ -1,8 +1,12 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, render_template
 import joblib
 import pandas as pd
 
 app = Flask(__name__)
+
+@app.route("/")
+def home():
+    return render_template("index.html")
 
 rf_model = joblib.load("models/random_forest.joblib")
 if_model = joblib.load("models/isolation_forest.joblib")
@@ -33,7 +37,8 @@ def predict():
     if model_name == "isolation_forest":
         raw = if_model.predict(X)[0]
         is_anomaly = (raw == -1)
-        score = -if_model.score_samples(X)[0]
+        raw_score = -if_model.score_samples(X)[0]
+        score = max(0.0, min(1.0, raw_score))
     else:
         proba = rf_model.predict_proba(X)[0][1]
         is_anomaly = bool(rf_model.predict(X)[0])
