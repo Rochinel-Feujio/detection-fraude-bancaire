@@ -3,215 +3,466 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Détection de fraude bancaire</title>
+<title>FraudGuard — Moteur de détection</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --navy: #0B1420; --panel: #121D2B; --border: #22303F;
-    --text: #E7ECF1; --muted: #8CA0B3; --teal: #17A398; --teal-soft: rgba(23,163,152,0.12);
-    --red: #E25555; --red-soft: rgba(226,85,85,0.12); --amber: #D9A441;
+    --bg: #0B1420;
+    --panel: #121D2B;
+    --panel-2: #16232F;
+    --border: #22303E;
+    --teal: #17A398;
+    --red: #E25555;
+    --amber: #F5A623;
+    --text: #E6EDF3;
+    --text-muted: #8B9AAB;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  * { box-sizing: border-box; }
   body {
+    margin: 0;
     font-family: 'Inter', sans-serif;
-    background: var(--navy);
+    background: var(--bg);
     color: var(--text);
     min-height: 100vh;
-    padding: 32px 16px 60px;
   }
-  .wrap { max-width: 980px; margin: 0 auto; }
-
-  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; flex-wrap: wrap; gap: 12px; }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+  }
   .brand { display: flex; align-items: center; gap: 10px; }
-  .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 4px var(--teal-soft); }
-  .brand h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.2px; }
-  .brand span { color: var(--muted); font-size: 0.82rem; }
-  .status-pill { background: var(--teal-soft); color: var(--teal); border: 1px solid rgba(23,163,152,0.35); padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 8px;
+    background: var(--teal);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; color: #04201D; font-size: 16px;
+  }
+  .brand-name { font-weight: 700; font-size: 17px; }
+  .brand-sub { color: var(--text-muted); font-size: 12px; margin-top: 2px; }
+  .topbar a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 8px;
+  }
+  .topbar a:hover { color: var(--text); border-color: var(--teal); }
 
-  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
-  @media (max-width: 720px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
-  .metric { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-  .metric .label { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px; }
-  .metric .value { font-size: 1.35rem; font-weight: 700; }
-  .metric .value.teal { color: var(--teal); }
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    padding: 24px 32px 0;
+  }
+  .metric-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .metric-label { color: var(--text-muted); font-size: 12px; margin-bottom: 8px; }
+  .metric-value { font-size: 24px; font-weight: 700; }
+  .metric-value.teal { color: var(--teal); }
 
-  .layout { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 20px; align-items: start; }
-  @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    padding: 24px 32px;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+  }
+  .panel h3 { margin: 0 0 18px; font-size: 15px; font-weight: 600; }
 
-  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 24px; }
-  .panel h2 { font-size: 0.95rem; font-weight: 700; margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
-  .panel h2 .tag { font-size: 0.68rem; font-weight: 600; color: var(--muted); background: #1A2733; padding: 2px 8px; border-radius: 6px; }
-
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.full { grid-column: 1 / -1; }
+  label { font-size: 12px; color: var(--text-muted); }
   input, select {
-    width: 100%; padding: 10px 11px; border-radius: 8px;
-    border: 1px solid var(--border); background: #0E1823; color: var(--text); font-size: 0.9rem;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--text);
     font-family: inherit;
+    font-size: 13px;
   }
   input:focus, select:focus { outline: none; border-color: var(--teal); }
-  .field { margin-bottom: 14px; }
+
+  .model-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding: 10px 12px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .model-row label { color: var(--text); font-size: 13px; }
 
   button {
-    margin-top: 6px; width: 100%; padding: 13px;
-    background: var(--teal); color: #06231F; border: none; border-radius: 9px;
-    font-size: 0.92rem; font-weight: 700; cursor: pointer; font-family: inherit;
-    transition: opacity 0.15s;
+    width: 100%;
+    margin-top: 18px;
+    background: var(--teal);
+    color: #04201D;
+    border: none;
+    padding: 13px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
   }
-  button:hover { opacity: 0.88; }
+  button:hover { opacity: 0.92; }
 
-  .verdict { text-align: center; padding: 28px 16px; }
-  .verdict .icon { font-size: 2.2rem; margin-bottom: 10px; }
-  .verdict .title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
-  .verdict .sub { color: var(--muted); font-size: 0.82rem; margin-bottom: 18px; }
-  .badge { display: inline-block; padding: 5px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; margin-bottom: 16px; }
-  .badge.ok { background: var(--teal-soft); color: var(--teal); }
-  .badge.ko { background: var(--red-soft); color: var(--red); }
-  .score-row { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; }
-  .score-bar { height: 8px; background: #0E1823; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
-  .score-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+  .verdict-empty {
+    color: var(--text-muted);
+    font-size: 13px;
+    text-align: center;
+    padding: 60px 20px;
+  }
 
-  .empty-state { color: var(--muted); font-size: 0.85rem; text-align: center; padding: 40px 16px; }
+  .verdict-icon {
+    width: 56px; height: 56px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    margin: 0 auto 14px;
+  }
+  .verdict-title { text-align: center; font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .verdict-model { text-align: center; color: var(--text-muted); font-size: 12px; margin-bottom: 20px; }
 
-  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.8rem; }
-  th { text-align: left; color: var(--muted); font-weight: 600; padding: 8px 6px; border-bottom: 1px solid var(--border); font-size: 0.72rem; text-transform: uppercase; }
-  td { padding: 8px 6px; border-bottom: 1px solid #1A2733; }
-  .tbadge { padding: 2px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
-  .tbadge.ok { background: var(--teal-soft); color: var(--teal); }
-  .tbadge.ko { background: var(--red-soft); color: var(--red); }
+  .badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+  .badge-row { text-align: center; margin-bottom: 18px; }
+  .badge.fraud { background: rgba(226,85,85,0.15); color: var(--red); }
+  .badge.normal { background: rgba(23,163,152,0.15); color: var(--teal); }
+  .badge.invalid { background: rgba(245,166,35,0.15); color: var(--amber); }
 
-  .footer { text-align: center; margin-top: 28px; color: var(--muted); font-size: 0.78rem; }
-  .footer a { color: var(--teal); text-decoration: none; }
+  .score-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .score-bar-bg { background: var(--panel-2); border-radius: 6px; height: 10px; overflow: hidden; margin-bottom: 22px; }
+  .score-bar-fill { height: 100%; border-radius: 6px; }
+
+  .reasons-box {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .reasons-box h4 { margin: 0 0 10px; font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .reasons-box ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
+  .reasons-box.error-box h4 { color: var(--amber); }
+
+  .type-line {
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .type-line b { color: var(--text); }
+
+  .history-panel {
+    margin: 0 32px 32px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--text-muted); font-weight: 500; font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  td { padding: 10px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  .pill { padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+  .pill.fraud { background: rgba(226,85,85,0.15); color: var(--red); }
+  .pill.normal { background: rgba(23,163,152,0.15); color: var(--teal); }
+  .pill.invalid { background: rgba(245,166,35,0.15); color: var(--amber); }
+  .empty-row td { text-align: center; color: var(--text-muted); padding: 24px; }
+
+  footer {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12px;
+    padding: 20px;
+    border-top: 1px solid var(--border);
+  }
+  footer a { color: var(--teal); text-decoration: none; }
+
+  @media (max-width: 900px) {
+    .metrics { grid-template-columns: 1fr 1fr; }
+    .main-grid { grid-template-columns: 1fr; }
+    .field-grid { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
 
-  <div class="topbar">
-    <div class="brand">
-      <div class="dot"></div>
-      <div>
-        <h1>FraudGuard — Moteur de détection</h1>
-        <span>Scoring transactionnel en temps réel</span>
-      </div>
-    </div>
-    <div class="status-pill">● Modèles en ligne</div>
-  </div>
-
-  <div class="metrics">
-    <div class="metric"><div class="label">Modèles disponibles</div><div class="value">2</div></div>
-    <div class="metric"><div class="label">RF — Rappel</div><div class="value teal">88 %</div></div>
-    <div class="metric"><div class="label">RF — Précision</div><div class="value teal">77 %</div></div>
-    <div class="metric"><div class="label">RF — F1-score</div><div class="value teal">0.82</div></div>
-  </div>
-
-  <div class="layout">
-    <div class="panel">
-      <h2>Nouvelle transaction <span class="tag">ANALYSE</span></h2>
-      <form id="form">
-        <div class="grid2">
-          <div class="field"><label>Montant (€)</label><input type="number" step="0.01" id="amount" value="2500" required></div>
-          <div class="field"><label>Heure (0–23)</label><input type="number" id="hour" value="3" required></div>
-          <div class="field"><label>Jour (0=Lundi)</label><input type="number" id="day_of_week" value="2" required></div>
-          <div class="field"><label>Ancienneté compte (j)</label><input type="number" id="account_age_days" value="400" required></div>
-          <div class="field"><label>Txn / 24h</label><input type="number" id="txn_count_last_24h" value="1" required></div>
-          <div class="field"><label>Distance domicile (km)</label><input type="number" step="0.01" id="distance_from_home_km" value="800" required></div>
-          <div class="field">
-            <label>À l'étranger ?</label>
-            <select id="is_foreign"><option value="1">Oui</option><option value="0">Non</option></select>
-          </div>
-          <div class="field">
-            <label>Catégorie</label>
-            <select id="merchant_category">
-              <option>e-commerce</option><option>voyage</option><option>retrait_especes</option>
-              <option>alimentation</option><option>restaurant</option><option>loisirs</option>
-              <option>transport</option><option>abonnement</option><option>equipement</option><option>sante</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Modèle à utiliser</label>
-            <select id="model_choice">
-              <option value="random_forest">Random Forest (supervisé)</option>
-              <option value="isolation_forest">Isolation Forest (non supervisé)</option>
-            </select>
-          </div>
-        </div>
-        <button type="submit">Analyser la transaction</button>
-      </form>
-    </div>
-
-    <div class="panel">
-      <h2>Verdict <span class="tag">LIVE</span></h2>
-      <div id="verdictBox">
-        <div class="empty-state">Lance une analyse pour voir le résultat du modèle ici.</div>
-      </div>
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark">FG</div>
+    <div>
+      <div class="brand-name">FraudGuard</div>
+      <div class="brand-sub">Moteur de détection d'anomalies bancaires</div>
     </div>
   </div>
-
-  <div class="panel" style="margin-top:20px;">
-    <h2>Historique de cette session <span class="tag">LOG</span></h2>
-    <table id="historyTable">
-      <thead><tr><th>Heure</th><th>Montant</th><th>Catégorie</th><th>Modèle</th><th>Score</th><th>Statut</th></tr></thead>
-      <tbody><tr><td colspan="6" style="color:var(--muted); text-align:center;">Aucun test pour l'instant</td></tr></tbody>
-    </table>
-  </div>
-
-  <div class="footer">Projet de Rochinel FEUJIO — scikit-learn · Flask · Docker · <a href="https://github.com/Rochinel-Feujio/detection-fraude-bancaire" target="_blank">Code source sur GitHub</a></div>
+  <a href="https://github.com/Rochinel-Feujio/detection-fraude-bancaire" target="_blank">Code source sur GitHub</a>
 </div>
 
-<script>
-let history = [];
+<div class="metrics">
+  <div class="metric-card">
+    <div class="metric-label">Transactions analysées (entraînement)</div>
+    <div class="metric-value">10 000</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-label">Précision — Random Forest</div>
+    <div class="metric-value teal">0.77</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-label">Rappel — Random Forest</div>
+    <div class="metric-value teal">0.88</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-label">Taux d'anomalies (dataset)</div>
+    <div class="metric-value">3.0%</div>
+  </div>
+</div>
 
-document.getElementById("form").addEventListener("submit", async function(e) {
-  e.preventDefault();
+<div class="main-grid">
+
+  <div class="panel">
+    <h3>Analyser une transaction</h3>
+
+    <div class="model-row">
+      <label for="model_choice">Modèle utilisé</label>
+      <select id="model_choice">
+        <option value="random_forest">Random Forest (supervisé)</option>
+        <option value="isolation_forest">Isolation Forest (non supervisé)</option>
+      </select>
+    </div>
+
+    <div class="field-grid">
+      <div class="field">
+        <label for="amount">Montant (€)</label>
+        <input type="number" id="amount" step="0.01" min="0.01" value="45.90">
+      </div>
+      <div class="field">
+        <label for="hour">Heure (0-23)</label>
+        <input type="number" id="hour" step="1" min="0" max="23" value="14">
+      </div>
+      <div class="field">
+        <label for="day_of_week">Jour de la semaine (0=lundi, 6=dimanche)</label>
+        <input type="number" id="day_of_week" step="1" min="0" max="6" value="2">
+      </div>
+      <div class="field">
+        <label for="account_age_days">Ancienneté du compte (jours)</label>
+        <input type="number" id="account_age_days" step="1" min="0" value="620">
+      </div>
+      <div class="field">
+        <label for="txn_count_last_24h">Transactions sur les dernières 24h</label>
+        <input type="number" id="txn_count_last_24h" step="1" min="0" value="2">
+      </div>
+      <div class="field">
+        <label for="distance_from_home_km">Distance par rapport au domicile (km)</label>
+        <input type="number" id="distance_from_home_km" step="0.1" min="0" value="5">
+      </div>
+      <div class="field">
+        <label for="is_foreign">Transaction à l'étranger</label>
+        <select id="is_foreign">
+          <option value="0">Non</option>
+          <option value="1">Oui</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="merchant_category">Catégorie du commerçant</label>
+        <select id="merchant_category">
+          <option value="alimentation">Alimentation</option>
+          <option value="restaurant">Restaurant</option>
+          <option value="transport">Transport</option>
+          <option value="e-commerce">E-commerce</option>
+          <option value="equipement">Équipement</option>
+          <option value="loisirs">Loisirs</option>
+          <option value="sante">Santé</option>
+          <option value="voyage">Voyage</option>
+          <option value="abonnement">Abonnement</option>
+          <option value="retrait_especes">Retrait d'espèces</option>
+        </select>
+      </div>
+    </div>
+
+    <button id="submit-btn">Analyser la transaction</button>
+  </div>
+
+  <div class="panel" id="verdict-panel">
+    <h3>Résultat</h3>
+    <div id="verdict-content">
+      <div class="verdict-empty">Renseigne une transaction à gauche puis clique sur « Analyser » pour voir le verdict ici.</div>
+    </div>
+  </div>
+
+</div>
+
+<div class="history-panel">
+  <h3 style="margin:0 0 16px; font-size:15px;">Historique de la session</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Heure</th>
+        <th>Modèle</th>
+        <th>Montant</th>
+        <th>Résultat</th>
+        <th>Type</th>
+      </tr>
+    </thead>
+    <tbody id="history-body">
+      <tr class="empty-row"><td colspan="5">Aucune transaction analysée pour l'instant.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<footer>
+  Projet de démonstration — détection de fraude bancaire par Isolation Forest &amp; Random Forest ·
+  <a href="https://github.com/Rochinel-Feujio/detection-fraude-bancaire" target="_blank">voir le code</a>
+</footer>
+
+<script>
+const MODEL_LABELS = {
+  random_forest: "Random Forest",
+  isolation_forest: "Isolation Forest"
+};
+
+function fieldValue(id) {
+  const el = document.getElementById(id);
+  return el.type === "number" ? parseFloat(el.value) : parseInt(el.value, 10);
+}
+
+document.getElementById("submit-btn").addEventListener("click", async () => {
   const modelChoice = document.getElementById("model_choice").value;
+
   const payload = {
     amount: parseFloat(document.getElementById("amount").value),
-    hour: parseFloat(document.getElementById("hour").value),
-    day_of_week: parseInt(document.getElementById("day_of_week").value),
-    account_age_days: parseInt(document.getElementById("account_age_days").value),
-    txn_count_last_24h: parseInt(document.getElementById("txn_count_last_24h").value),
+    hour: parseInt(document.getElementById("hour").value, 10),
+    day_of_week: parseInt(document.getElementById("day_of_week").value, 10),
+    account_age_days: parseFloat(document.getElementById("account_age_days").value),
+    txn_count_last_24h: parseInt(document.getElementById("txn_count_last_24h").value, 10),
     distance_from_home_km: parseFloat(document.getElementById("distance_from_home_km").value),
-    is_foreign: parseInt(document.getElementById("is_foreign").value),
+    is_foreign: parseInt(document.getElementById("is_foreign").value, 10),
     merchant_category: document.getElementById("merchant_category").value
   };
 
-  const res = await fetch("/predict?model=" + modelChoice, {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify(payload)
-  });
-  const data = await res.json();
-  const pct = (data.anomaly_score * 100).toFixed(1);
-  const isFraud = data.is_anomaly;
-  const modelLabel = modelChoice === "isolation_forest" ? "Isolation Forest (non supervisé)" : "Random Forest (supervisé)";
+  const verdictContent = document.getElementById("verdict-content");
+  verdictContent.innerHTML = '<div class="verdict-empty">Analyse en cours…</div>';
 
-  const box = document.getElementById("verdictBox");
-  box.innerHTML = `
-    <div class="verdict">
-      <div class="icon">${isFraud ? "⛔" : "✅"}</div>
-      <div class="badge ${isFraud ? "ko" : "ok"}">${isFraud ? "TRANSACTION SIGNALÉE" : "TRANSACTION APPROUVÉE"}</div>
-      <div class="title">${isFraud ? "Comportement suspect détecté" : "Aucune anomalie détectée"}</div>
-      <div class="sub">Modèle : ${modelLabel}</div>
-      <div class="score-row"><span>Score d'anomalie</span><span>${pct}%</span></div>
-      <div class="score-bar"><div class="score-fill" style="width:${pct}%; background:${isFraud ? "var(--red)" : "var(--teal)"};"></div></div>
-    </div>`;
+  let response, data;
+  try {
+    response = await fetch(`/predict?model=${modelChoice}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    data = await response.json();
+  } catch (err) {
+    verdictContent.innerHTML = '<div class="verdict-empty">Impossible de contacter le serveur. Vérifie que l\'API tourne bien.</div>';
+    return;
+  }
 
-  const now = new Date().toLocaleTimeString("fr-FR");
-  history.unshift({ time: now, amount: payload.amount, cat: payload.merchant_category, model: modelChoice === "isolation_forest" ? "IF" : "RF", pct, isFraud });
-  history = history.slice(0, 8);
-  const tbody = document.querySelector("#historyTable tbody");
-  tbody.innerHTML = history.map(h => `
-    <tr>
-      <td>${h.time}</td>
-      <td>${h.amount.toFixed(2)} €</td>
-      <td>${h.cat}</td>
-      <td>${h.model}</td>
-      <td>${h.pct}%</td>
-      <td><span class="tbadge ${h.isFraud ? "ko" : "ok"}">${h.isFraud ? "Signalée" : "Approuvée"}</span></td>
-    </tr>`).join("");
+  if (response.status === 400) {
+    renderInvalid(data.errors || ["Entrée invalide."]);
+    addHistoryRow(modelChoice, payload.amount, "invalid", "Entrée hors distribution");
+    return;
+  }
+
+  renderVerdict(data);
+  addHistoryRow(modelChoice, payload.amount, data.is_anomaly ? "fraud" : "normal", data.type_anomalie || "—");
 });
+
+function renderInvalid(errors) {
+  const verdictContent = document.getElementById("verdict-content");
+  const listItems = errors.map(e => `<li>${escapeHtml(e)}</li>`).join("");
+  verdictContent.innerHTML = `
+    <div class="verdict-icon" style="background: rgba(245,166,35,0.15); color: var(--amber);">!</div>
+    <div class="verdict-title" style="color: var(--amber);">Entrée invalide</div>
+    <div class="verdict-model">Les données envoyées sont hors du domaine attendu par le modèle</div>
+    <div class="badge-row"><span class="badge invalid">HORS DISTRIBUTION</span></div>
+    <div class="reasons-box error-box">
+      <h4>Problèmes détectés</h4>
+      <ul>${listItems}</ul>
+    </div>
+  `;
+}
+
+function renderVerdict(data) {
+  const verdictContent = document.getElementById("verdict-content");
+  const isFraud = data.is_anomaly;
+  const color = isFraud ? "var(--red)" : "var(--teal)";
+  const bgColor = isFraud ? "rgba(226,85,85,0.15)" : "rgba(23,163,152,0.15)";
+  const icon = isFraud ? "⚠" : "✓";
+  const title = isFraud ? "Fraude détectée" : "Transaction normale";
+  const badgeClass = isFraud ? "fraud" : "normal";
+  const badgeText = isFraud ? "ANOMALIE" : "NORMALE";
+  const scorePercent = Math.max(0, Math.min(100, Math.round(data.anomaly_score * 100)));
+
+  let reasonsHtml = "";
+  if (isFraud && data.raisons && data.raisons.length) {
+    const items = data.raisons.map(r => `<li>${escapeHtml(r)}</li>`).join("");
+    reasonsHtml = `
+      <div class="reasons-box">
+        <h4>Pourquoi ce verdict</h4>
+        <ul>${items}</ul>
+        <div class="type-line">Type d'anomalie : <b>${escapeHtml(data.type_anomalie || "non classifiée")}</b></div>
+      </div>
+    `;
+  }
+
+  verdictContent.innerHTML = `
+    <div class="verdict-icon" style="background: ${bgColor}; color: ${color};">${icon}</div>
+    <div class="verdict-title" style="color: ${color};">${title}</div>
+    <div class="verdict-model">Modèle utilisé : ${MODEL_LABELS[data.model_used] || data.model_used}</div>
+    <div class="badge-row"><span class="badge ${badgeClass}">${badgeText}</span></div>
+    <div class="score-label"><span>Score d'anomalie</span><span>${scorePercent}%</span></div>
+    <div class="score-bar-bg"><div class="score-bar-fill" style="width:${scorePercent}%; background:${color};"></div></div>
+    ${reasonsHtml}
+  `;
+}
+
+function addHistoryRow(model, amount, status, typeLabel) {
+  const tbody = document.getElementById("history-body");
+  const emptyRow = tbody.querySelector(".empty-row");
+  if (emptyRow) emptyRow.remove();
+
+  const now = new Date();
+  const time = now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+  const pillClass = status === "fraud" ? "fraud" : (status === "invalid" ? "invalid" : "normal");
+  const pillText = status === "fraud" ? "Fraude" : (status === "invalid" ? "Invalide" : "Normale");
+
+  const row = document.createElement("tr");
+  row.innerHTML = `
+    <td>${time}</td>
+    <td>${MODEL_LABELS[model] || model}</td>
+    <td>${isNaN(amount) ? "—" : amount.toFixed(2) + " €"}</td>
+    <td><span class="pill ${pillClass}">${pillText}</span></td>
+    <td>${escapeHtml(typeLabel)}</td>
+  `;
+  tbody.prepend(row);
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
+}
 </script>
+
 </body>
 </html>
